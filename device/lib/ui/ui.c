@@ -369,7 +369,7 @@ static int display_send(tg_ui *ui, unsigned char what) {
     char path[TGC_PATH_MAX];
     tgc_join(path, sizeof path, TG_PATH_RUN, TG_FILE_UI_SOUND_SOCKET);
     if (strlen(path) >= sizeof a.sun_path) { errno = ENAMETOOLONG; return 0; }
-    strcpy(a.sun_path, path);
+    snprintf(a.sun_path, sizeof a.sun_path, "%s", path);
     if (ui->sound_fd < 0) {
         ui->sound_fd = socket(AF_UNIX, SOCK_DGRAM, 0);
         if (ui->sound_fd >= 0 &&

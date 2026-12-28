@@ -121,7 +121,7 @@ static int read_receipt(const char *dir, const char *id, char previous[96]) {
         strlen(token) != 32 || strcmp(mode, "vendor") || strcmp(installed, dir) || (id && strcmp(id, token))) return 0;
     if (!strcmp(prev, "-")) prev[0] = 0;
     else if (prev[0] != 'v' || !tgc_valid_token(prev, 95)) return 0;
-    if (previous) strcpy(previous, prev);
+    if (previous) snprintf(previous, sizeof prev, "%s", prev);
     return 1;
 }
 
@@ -387,7 +387,7 @@ int cmd_commit(const char *stage_arg, const char *forced_id) {
      * target, else current; none for an identical retry of a settled one. Without a receipt for
      * current its target is unknown, so no other version is deleted. */
     int identical = !strcmp(old, dirname), known = !old[0] || read_receipt(old, NULL, prev);
-    if (!identical && (!prev[0] || !strcmp(prev, dirname))) strcpy(prev, old);
+    if (!identical && (!prev[0] || !strcmp(prev, dirname))) snprintf(prev, sizeof prev, "%s", old);
 
     tgc_log('I', "tgd", "commit %s (%d files, %lld KB)", dirname, x.nfiles, total / 1024);
     if (vendor_rw() < 0) { idx_free(&x); vendor_ro(); return tgd_fail("cannot remount /vendor read-write"); }
