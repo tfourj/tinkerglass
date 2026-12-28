@@ -520,7 +520,11 @@ int cmd_rollback(const char *from, const char *id, const char *to) {
     if (x.rc[0]) snprintf(rcsrc, sizeof rcsrc, "%s/%s/%s", root, other, x.rc);
     idx_free(&x);
     if (strcmp(indexed, other)) return tgd_fail("index does not match rollback target %s", other);
-    if (from && tgd_stop_to_stock() < 0) return tgd_fail("session did not stop");
+    if (from) {
+        int stopped = tgd_stop_to_stock();
+        if (stopped == -1) { int e = errno; return tgd_fail("cannot request session stop: %s", strerror(e)); }
+        if (stopped == -2) return tgd_fail("session did not stop");
+    }
     if (vendor_rw() < 0) { vendor_ro(); return rollback_result(0, cur, "cannot remount /vendor read-write"); }
     /* the target's own boot rc, as its commit published it: the replaced version's may not fit it */
     int rc_ready = prepare_rc(rcsrc[0] ? rcsrc : NULL);
@@ -580,7 +584,9 @@ static int rm_vendor_tree(const char *root, int *left) {
 int cmd_uninstall(int purge) {
     if (lock_vendor() < 0) return tgd_fail("cannot lock /vendor: %s", strerror(errno));
     if (tgd_in_ram_try()) return tgd_fail(TGD_RAM_TRY);
-    if (tgd_stop_to_stock() < 0) return tgd_fail("session did not stop");
+    int stopped = tgd_stop_to_stock();
+    if (stopped == -1) { int e = errno; return tgd_fail("cannot request session stop: %s", strerror(e)); }
+    if (stopped == -2) return tgd_fail("session did not stop");
 
     char root[TGC_PATH_MAX];
 
