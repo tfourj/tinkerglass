@@ -717,6 +717,8 @@ describe("core.link", { timeout: 60_000 }, () => {
     await sleep(700);
     writeFileSync(join(r.dir, "data/tinkerglass/config/quick.conf"), "on=0\n");
     await until(() => seen.some((e) => e.$case === "config" && e.value.mod === "quick"), 3000, "the config event");
+    // answers still find their requests between events
+    assert.equal(settings((await l.getConfig("quick")).mods[0].values).on, "0");
     const quickConfigEvents = () =>
       seen.filter((e) => e.$case === "config" && e.value.mod === "quick").length;
     const beforeDelete = quickConfigEvents();
@@ -724,8 +726,6 @@ describe("core.link", { timeout: 60_000 }, () => {
     await until(() => quickConfigEvents() > beforeDelete, 3000, "config event after deletion");
     writeFileSync(join(r.run, "session"), "mode=boot tgd=1 ui=5 started=4 healthy=0 dir=v1-test\n");
     await until(() => seen.some((e) => e.$case === "status"), 3000, "the status event");
-    // answers still find their requests between events
-    assert.equal(settings((await l.getConfig("quick")).mods[0].values).on, "0");
     await l.close();
   });
 
