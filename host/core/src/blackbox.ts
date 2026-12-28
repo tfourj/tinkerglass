@@ -2,7 +2,7 @@
 // Pure frame matching and a retrying ServiceRunner over an abstract raw link; the CLI/WebUSB
 // transports supply the USB read/write side.
 import type { BlackboxConfig } from "./contract.ts";
-import { sleep as defaultSleep } from "./device.ts";
+import { concatBytes, sleep as defaultSleep } from "./device.ts";
 import { blackboxServiceFrame, frame } from "./duml.ts";
 import type { ServiceRunner } from "./vendorpush.ts";
 
@@ -157,13 +157,6 @@ export async function blackboxStatusExchange(
 export interface UsbLike {
   transferOut(endpointNumber: number, data: Uint8Array): Promise<unknown>;
   transferIn(endpointNumber: number, length: number): Promise<{ data?: { buffer: ArrayBufferLike; byteOffset: number; byteLength: number } | null } | null>;
-}
-
-function concatBytes(parts: Uint8Array[]): Uint8Array {
-  const out = new Uint8Array(parts.reduce((s, p) => s + p.length, 0));
-  let o = 0;
-  for (const p of parts) { out.set(p, o); o += p.length; }
-  return out;
 }
 
 /** BlackboxLink over USB bulk endpoints of an already-claimed DUML interface: send the frame and
