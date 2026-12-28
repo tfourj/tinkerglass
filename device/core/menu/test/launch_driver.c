@@ -99,17 +99,6 @@ int main(int argc, char **argv) {
             load_menu_stream(f);
             fclose(f);
             printf("slots %d\n", g_nslots);
-        } else if (!strcmp(line, "load-overlong")) {
-            FILE *f = tmpfile();
-            if (!f) { perror("tmpfile"); return 1; }
-            fputs("demo.0\t1\tDemo\t\t\tmods/demo/bin/app\t", f);
-            for (int i = 0; i < 1100; i++) fputc('x', f);
-            fputc('\n', f);
-            rewind(f);
-            g_nslots = 0;
-            load_menu_stream(f);
-            fclose(f);
-            printf("slots %d\n", g_nslots);
         } else if (!strncmp(line, "more ", 5)) {
             int on = -1;
             for (int i = 0; i < g_nslots; i++) if (!strcmp(g_slots[i].id, line + 5)) on = in_more_menu(&g_slots[i]);

@@ -94,11 +94,6 @@ test("the menu loader rejects an overlong physical line", () => {
   assert.deepEqual(drive("load-overlong"), ["slots 0"]);
 });
 
-test("the menu loader rejects an overlong physical line", () => {
-  const { drive } = setup();
-  assert.deepEqual(drive("load-overlong"), ["slots 0"]);
-});
-
 test("an icon too large for the N3's sidebar is scaled to fit; a smaller one stays as it is", () => {
   const { drive } = setup();
   const red = "ff0000ff", blue = "0000ffff", clear = "00000000";
