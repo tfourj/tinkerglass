@@ -1651,6 +1651,13 @@ static void draw_first(tg_ui *ui, void *ctx) {
     render(ui, &s->c, &s->f);
 }
 
+/* The last message before the console closes; the pause lets it be read. */
+static void farewell(tg_ui *ui, const char *title, const char *text, useconds_t pause_us) {
+    tg_ui_message(ui, title, text);
+    tg_ui_present(ui);
+    usleep(pause_us);
+}
+
 int main(int argc, char **argv) {
     tgc_log('I', "settings", "start");
     g_sources[0].label = "tinkerglass";
@@ -1694,31 +1701,12 @@ int main(int argc, char **argv) {
         }
     }
 
-    if (c.action == ACT_REBOOT) {
-        tg_ui_message(ui, "Rebooting…", NULL);
-        tg_ui_present(ui);
-        usleep(1500000);
-    } else if (c.action == ACT_POWER_OFF) {
-        tg_ui_message(ui, "Powering off…", NULL);
-        tg_ui_present(ui);
-        usleep(1500000);
-    } else if (c.action == ACT_STOP) {
-        tg_ui_message(ui, "Stopping mods…", NULL);
-        tg_ui_present(ui);
-        usleep(800000);
-    } else if (c.action == ACT_OFF) {
-        tg_ui_message(ui, "Turning off…", NULL);
-        tg_ui_present(ui);
-        usleep(800000);
-    } else if (c.action == ACT_STOP_ONLY) {
-        tg_ui_message(ui, "Stopping mods…", "Start at power-on could not be turned off.");
-        tg_ui_present(ui);
-        usleep(2500000);
-    } else if (c.reload) {
-        tg_ui_message(ui, "Applying…", NULL);
-        tg_ui_present(ui);
-        usleep(600000);
-    }
+    if (c.action == ACT_REBOOT) farewell(ui, "Rebooting…", NULL, 1500000);
+    else if (c.action == ACT_POWER_OFF) farewell(ui, "Powering off…", NULL, 1500000);
+    else if (c.action == ACT_STOP) farewell(ui, "Stopping mods…", NULL, 800000);
+    else if (c.action == ACT_OFF) farewell(ui, "Turning off…", NULL, 800000);
+    else if (c.action == ACT_STOP_ONLY) farewell(ui, "Stopping mods…", "Start at power-on could not be turned off.", 2500000);
+    else if (c.reload) farewell(ui, "Applying…", NULL, 600000);
     tg_ui_hide(ui);
     pthread_t save;
     int aside = pthread_create(&save, NULL, remember_save, &c) == 0;
