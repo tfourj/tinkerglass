@@ -357,14 +357,15 @@ static int compare_int(const void *a, const void *b) { return (*(const int *)a >
 static void read_cpu_temp(reading_t *r) {
     char rel[TGC_PATH_MAX], p[TGC_PATH_MAX], b[32];
     int t[8], n = 0;
+    long on, v;
     tgc_join(rel, sizeof rel, TG_PATH_SOC_MONITOR, "start");
-    if (tgc_read(tgc_path(p, sizeof p, rel), b, sizeof b) < 0 || atoi(b) == 0) { snprintf(r->value, sizeof r->value, "Unknown"); return; }
+    if (tgc_read(tgc_path(p, sizeof p, rel), b, sizeof b) < 0 || !tgc_parse_long(b, &on) || on == 0) { snprintf(r->value, sizeof r->value, "Unknown"); return; }
     for (; n < 8; n++) {
         char f[8];
         snprintf(f, sizeof f, "temp%d", n);
         tgc_join(rel, sizeof rel, TG_PATH_SOC_MONITOR, f);
-        if (tgc_read(tgc_path(p, sizeof p, rel), b, sizeof b) <= 0) break;
-        t[n] = atoi(b);
+        if (tgc_read(tgc_path(p, sizeof p, rel), b, sizeof b) <= 0 || !tgc_parse_long(b, &v)) break;
+        t[n] = (int)v;
     }
     if (!n) { snprintf(r->value, sizeof r->value, "Unknown"); return; }
     qsort(t, (size_t)n, sizeof t[0], compare_int);

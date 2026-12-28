@@ -152,16 +152,17 @@ static const tg_menu_api g_api = { api_add, api_remove };
 static int add_menu_line(char *line) {
     char *field[7], *p = line;
     int nf = 0;
+    long priority = 0;
     /* strsep keeps empty fields (subtitle/icon may be empty) */
     while (nf < 7 && (field[nf] = strsep(&p, "\t"))) nf++;
-    if (nf < 7 || !field[0][0] || !field[2][0] || !field[5][0] || strstr(field[5], "..") ||
+    if (nf < 7 || !field[0][0] || !tgc_parse_long(field[1], &priority) || !field[2][0] || !field[5][0] || strstr(field[5], "..") ||
         (field[5][0] == '/' && strncmp(field[5], "/vendor/tg_", 11))) {
         if (line[0]) TG_LOG(H, TG_WARN, "menu: bad line skipped");
         return 0;
     }
     slot_t *s = slot_for(field[0]);
     if (!s) return -1;
-    s->priority = atoi(field[1]);
+    s->priority = (int)priority;
     snprintf(s->label, sizeof s->label, "%s", field[2]);
     snprintf(s->subtitle, sizeof s->subtitle, "%s", field[3]);
     if (field[4][0]) snprintf(s->icon, sizeof s->icon, "%s/%s", tgc_current_dir(), field[4]);
