@@ -146,15 +146,21 @@ int tgc_write_str(const char *path, const char *s) {
     return tgc_write_atomic(path, s, strlen(s), 0644);
 }
 
-long tgc_read_long(const char *path, long dflt) {
-    char buf[64];
-    if (tgc_read(path, buf, sizeof buf) <= 0) return dflt;
+int tgc_parse_long(const char *s, long *out) {
     char *end;
     errno = 0;
-    long v = strtol(buf, &end, 10);
-    if (errno || end == buf) return dflt;
+    long v = strtol(s, &end, 10);
+    if (errno || end == s) return 0;
     while (*end == '\n' || *end == ' ') end++;
-    if (*end) return dflt;
+    if (*end) return 0;
+    *out = v;
+    return 1;
+}
+
+long tgc_read_long(const char *path, long dflt) {
+    char buf[64];
+    long v;
+    if (tgc_read(path, buf, sizeof buf) <= 0 || !tgc_parse_long(buf, &v)) return dflt;
     return v;
 }
 
