@@ -153,8 +153,8 @@ static void answer_screencap(tg_ui *ui) {
     if (access(req, F_OK) != 0) return;
     long n = tgc_read(req, buf, sizeof buf);
     unlink(req);
-    long v;
-    int s = n > 0 && tgc_parse_long(buf, &v) && (v == 2 || v == 4) ? (int)v : 1;
+    long scale;
+    int s = n > 0 && tgc_parse_long(buf, &scale) && (scale == 2 || scale == 4) ? (int)scale : 1;
     int w = TG_UI_W / s, h = TG_UI_H / s;
     uint32_t *o = malloc((size_t)w * h * 4);
     if (!o) return;
