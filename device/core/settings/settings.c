@@ -499,6 +499,14 @@ static int integer(const char *s) {
     return v < INT_MIN ? INT_MIN : v > INT_MAX ? INT_MAX : (int)v;
 }
 
+static int parse_integer(const char *s, int *out) {
+    char *end;
+    long v = strtol(s, &end, 10);
+    if (end == s || *end) return 0;
+    *out = v < INT_MIN ? INT_MIN : v > INT_MAX ? INT_MAX : (int)v;
+    return 1;
+}
+
 static void add_field(modset_t *m, char **t, int n) {
     if (m->nf == MAX_FIELDS) return;
     field_t f = { .key = t[2], .def = t[3], .label = t[4], .unit = "" };
@@ -513,8 +521,9 @@ static void add_field(modset_t *m, char **t, int n) {
         char *opts[4];
         int k = split(t[5], '|', opts, 4);
         if (k < 3) return;
+        if (!parse_integer(opts[0], &f.min) || !parse_integer(opts[1], &f.max) ||
+            !parse_integer(opts[2], &f.step)) return;
         f.kind = TG_ITEM_SLIDER;
-        f.min = integer(opts[0]); f.max = integer(opts[1]); f.step = integer(opts[2]);
         if (f.min >= f.max || f.step <= 0) return;
         if (k == 4) f.unit = opts[3];
     } else return;
