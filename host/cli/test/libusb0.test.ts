@@ -81,6 +81,31 @@ test("a failed close stays open for retry; concurrent closes share one attempt",
   assert.equal(d.opened, false);
 });
 
+test("open during close waits, then opens the device again", async () => {
+  const { ops } = driver({ "0001": descriptors(4) }), [d] = await makeUsb0(ops).getDevices();
+  const close = ops.close.bind(ops);
+  let releaseClose!: () => void, signalCloseStarted!: () => void;
+  const closeGate = new Promise<void>((resolve) => { releaseClose = resolve; });
+  const closeStarted = new Promise<void>((resolve) => { signalCloseStarted = resolve; });
+  ops.close = async (path) => {
+    signalCloseStarted();
+    await closeGate;
+    await close(path);
+  };
+
+  await d.open();
+  const closing = d.close();
+  await closeStarted;
+  let reopened = false;
+  const opening = d.open().then(() => { reopened = true; });
+  await Promise.resolve();
+  assert.equal(reopened, false);
+
+  releaseClose();
+  await Promise.all([closing, opening]);
+  assert.equal(d.opened, true);
+});
+
 test("no other vendor's device opens, whatever path is asked for", async () => {
   const { ops, closed } = driver({ "0001": descriptors(4, 0x1234) }), path = "\\\\.\\libusb0-0001";
   await assert.rejects(ops.open(path), /not a DJI device/);

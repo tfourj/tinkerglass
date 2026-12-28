@@ -36,7 +36,10 @@ function usb0Device(ops: Usb0Ops, info: Usb0Info): USBDevice {
     configurations: info.configurations,
     get opened() { return opened; },
     get configuration() { return configuration; },
-    async open() { if (!opened) { await ops.open(path); opened = true; } },
+    async open() {
+      if (closing) await closing;
+      if (!opened) { await ops.open(path); opened = true; }
+    },
     async close() {
       if (closing) return closing;
       if (!opened) return;
