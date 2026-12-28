@@ -443,6 +443,21 @@ test("a switch the running tgd takes but refuses: the session restarts into the 
   assert.notEqual(s?.session.info?.tgdPid, first.status?.session.info?.tgdPid, "a new supervisor");
 });
 
+test("an update to a different SDK stops the running session before committing", async () => {
+  const f = await goggles();
+  const first = await install(f.g, await bundle("0.1.0"), { mods: [], bootStart: false }, f.opts());
+  const index = join(f.root, "vendor/tinkerglass", first.plan.dir, "index");
+  writeFileSync(index, readFileSync(index, "utf8").replace(/^sdk .*$/m, "sdk 1.6.0"));
+  const lines: string[] = [];
+  const res = await install(f.g, await bundle("0.2.0"), { mods: [], bootStart: false }, f.opts({ log: (s) => lines.push(s) }));
+  assert.equal(res.ok, true, res.error);
+  assert.ok(lines.some((l) => /the mod SDK changes \(1\.6\.0 -> /.test(l)), lines.join("\n"));
+  assert.ok(!lines.some((l) => /switching the running session/.test(l)), lines.join("\n"));
+  const s = await status(f);
+  assert.equal(s?.version, "0.2.0");
+  assert.notEqual(s?.session.info?.tgdPid, first.status?.session.info?.tgdPid, "a new supervisor");
+});
+
 test("an update that never gets healthy is rolled back", async () => {
   const f = await goggles();
   const first = await install(f.g, await bundle("0.1.0"), { mods: [], bootStart: false }, f.opts());

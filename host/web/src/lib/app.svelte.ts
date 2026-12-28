@@ -274,7 +274,14 @@ class App {
   /** The goggles for a change: the USB link when it can do it (`linkOk`), else ADB with the
    *  page's server for the step (and back to the link afterwards). */
   private async changing<T>(linkOk: boolean, fn: (g: LinkGoggles) => Promise<T>): Promise<T> {
-    if (linkOk && this.link && this.g?.via === "usb") return fn(this.g);
+    if (linkOk && this.link && this.g?.via === "usb") {
+      try { return await fn(this.g); } finally {
+        if (!this.disconnected && this.dev && !this.link) {
+          await this.backToLink(true);
+          if (this.dev && !this.g) await this.overAdb(this.dev).catch(() => {});
+        }
+      }
+    }
     return this.withAdb(async (dev) => fn(await this.overAdb(dev)));
   }
 

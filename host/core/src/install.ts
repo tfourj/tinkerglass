@@ -246,6 +246,23 @@ export async function maybeEnterUsbMode(g: LinkGoggles, o: SessionOpts): Promise
 export const canSwitch = (s: TgdStatus | null, ram: boolean) =>
   !!s?.session.running && !!s.session.info?.tgdVersion && s.ram === ram;
 
+const indexSdk = (text: string): string | null => /^sdk (\S+)$/m.exec(text)?.[1] ?? null;
+
+/** Read the running session's SDK from its installed index, or null when unreadable. */
+async function runningSdk(g: LinkGoggles, s: TgdStatus | null): Promise<string | null> {
+  const dir = s?.session.info?.dir || s?.dir;
+  if (!dir) return null;
+  try {
+    const bytes = await g.link.readWhole(
+      `${device.paths.vendor_root}/${dir}/${device.files.index}`,
+      (device.limits.max_files + 256) * 1024,
+    );
+    return bytes ? indexSdk(new TextDecoder().decode(bytes)) : null;
+  } catch {
+    return null;
+  }
+}
+
 export async function install(g0: LinkGoggles, bundle: Bundle, sel: Selection, opts: InstallOpts): Promise<InstallResult> {
   const { log } = opts;
   const c = new Conn(g0, opts);
@@ -273,10 +290,14 @@ export async function install(g0: LinkGoggles, bundle: Bundle, sel: Selection, o
   // USB switch (below) ends sessions started from the shell, so with it the session stops here.
   const wantUsb = !ram && !!opts.usbSwitch && c.g.via === "adb" && !!before?.usb.enabled && !before.usb.active && !before.usb.restart;
   if (opts.usbSwitch && before?.usb.restart) log(USB_RESTART);
-  const switching = canSwitch(before, ram) && !wantUsb;
+  const targetSdk = indexSdk(plan.index) ?? bundle.meta.sdk;
+  const currentSdk = canSwitch(before, ram) && !wantUsb ? await runningSdk(c.g, before) : null;
+  const sdkChanged = currentSdk !== null && currentSdk !== targetSdk;
+  const switching = canSwitch(before, ram) && !wantUsb && !sdkChanged;
   if (before?.session.running && !switching) {
     log(before.ram !== ram ? "the install moves between RAM and /vendor: stopping the running session…"
       : !before.session.info?.tgdVersion ? "the running tgd is from before in-place updates: stopping the session…"
+      : sdkChanged ? `the mod SDK changes (${currentSdk} -> ${targetSdk}): stopping the running session…`
       : "stopping the running session…");
     await c.stop(log);
     opts.stopped?.();
