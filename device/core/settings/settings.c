@@ -501,9 +501,10 @@ static int integer(const char *s) {
 
 static int parse_integer(const char *s, int *out) {
     char *end;
+    errno = 0;
     long v = strtol(s, &end, 10);
-    if (end == s || *end) return 0;
-    *out = v < INT_MIN ? INT_MIN : v > INT_MAX ? INT_MAX : (int)v;
+    if (errno == ERANGE || end == s || *end || v < INT_MIN || v > INT_MAX) return 0;
+    *out = (int)v;
     return 1;
 }
 
