@@ -4,8 +4,50 @@ import { mkdtempSync, openSync, closeSync, readFileSync, readdirSync, renameSync
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
+import { device } from "../src/contract.ts";
 import type { Device } from "../src/device.ts";
-import { compositePanel, downscale, panelShot, parsePanelLayout, parseRegcfg, planeRanges, type PanelLayout } from "../src/screen.ts";
+import { compositePanel, downscale, panelShot, parsePanelLayout, parseRegcfg, planeRanges, screenshot, SCALES, type PanelLayout } from "../src/screen.ts";
+
+test("screenshot reads and converts a completed capture", async () => {
+  const scale = SCALES[SCALES.length - 1];
+  const w = device.screen.w / scale, h = device.screen.h / scale;
+  const bgra = new Uint8Array(w * h * 4);
+  bgra.set([10, 20, 30, 40]);
+  let calls = 0;
+  const dev: Device = {
+    label: "fake",
+    async sh() { return { code: 0, out: ++calls === 1 ? "" : "ok\n" }; },
+    async push() { throw new Error("unexpected push"); },
+    async pull() { return bgra; },
+  };
+  const shot = await screenshot(dev, { scale });
+  assert.deepEqual([shot.w, shot.h, shot.scale, ...shot.rgba.subarray(0, 4)], [w, h, scale, 30, 20, 10, 255]);
+});
+
+test("screenshot reports a failed request without polling", async () => {
+  const commands: string[] = [];
+  const dev: Device = {
+    label: "fake",
+    async sh(cmd) { commands.push(cmd); return { code: 1, out: "permission denied" }; },
+    async push() { throw new Error("unexpected push"); },
+    async pull() { throw new Error("unexpected pull"); },
+  };
+  await assert.rejects(screenshot(dev), /failed \(1\): permission denied/);
+  assert.equal(commands.length, 1);
+  assert.match(commands[0], /rm -f .* && echo /);
+});
+
+test("screenshot reports a failed status check", async () => {
+  let calls = 0;
+  const dev: Device = {
+    label: "fake",
+    async sh() { return ++calls === 1 ? { code: 0, out: "" } : { code: 1, out: "read failed" }; },
+    async push() { throw new Error("unexpected push"); },
+    async pull() { throw new Error("unexpected pull"); },
+  };
+  await assert.rejects(screenshot(dev), /failed \(1\): read failed/);
+  assert.equal(calls, 2);
+});
 
 // /proc/display/regcfg and /proc/display/plane as the goggles print them in the 720p mode with
 // the front cameras live (trimmed; addresses are in 16-byte units)
