@@ -182,18 +182,31 @@ static int add_menu_line(char *line) {
 }
 
 /* Parse the generated menu file. Malformed lines are skipped and logged. */
+static int load_menu_stream(FILE *f) {
+    char line[1024];
+    int n = 0, r = 0;
+    while (r >= 0 && fgets(line, sizeof line, f)) {
+        if (!strchr(line, '\n')) {
+            int c = fgetc(f);
+            if (c != EOF && c != '\n') {
+                while (c != '\n' && c != EOF) c = fgetc(f);
+                if (line[0]) TG_LOG(H, TG_WARN, "menu: bad line skipped");
+                continue;
+            }
+        }
+        line[strcspn(line, "\n")] = 0;
+        r = add_menu_line(line);
+        n += r > 0;
+    }
+    return n;
+}
+
 static void load_menu_file(void) {
     char path[300];
     snprintf(path, sizeof path, "%s/%s", tgc_current_dir(), TG_FILE_MENU);
     FILE *f = fopen(path, "re");
     if (!f) return;
-    char line[1024];
-    int n = 0, r = 0;
-    while (r >= 0 && fgets(line, sizeof line, f)) {
-        line[strcspn(line, "\n")] = 0;
-        r = add_menu_line(line);
-        n += r > 0;
-    }
+    int n = load_menu_stream(f);
     fclose(f);
     sort_slots();
     TG_LOG(H, TG_INFO, "%d menu entr%s from manifests", n, n == 1 ? "y" : "ies");
