@@ -285,7 +285,7 @@ async function readPhys(dev: Device, ranges: { addr: number; len: number }[]): P
   const file = shotFile("/data/local/tmp");
   let raw: Uint8Array;
   try {
-    const dd = await dev.sh(`{ ${reads.map((r) => r.cmd).join("; ")}; } > ${file}`);
+    const dd = await dev.sh(`{ ${reads.map((r) => r.cmd).join(" && ")}; } > ${file}`);
     if (dd.code !== 0) throw new Error(`no panel shot: reading /dev/mem failed (${dd.out.trim()})`);
     raw = await dev.pull(file);
   } finally { await dev.sh(`rm -f ${file}`); }

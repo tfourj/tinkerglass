@@ -191,6 +191,28 @@ const blendable = (d: FakeDisplay) => {
   d.file("mem", mem);
 };
 
+test("panel shot: a failed first memory read aborts subsequent reads", POSIX, async () => {
+  const d = new FakeDisplay();
+  try {
+    blendable(d);
+    d.file("regcfg", REG({
+      frame_fmt0_vactive: "2", frame_fmt0_hactive: "2",
+      video_res_vsize: "2", video_res_hsize: "2", video_crop_en: "0",
+      video_rd_y_y_addr_addr: "256", video_rd_u_u_addr_addr: "256",
+      video_y_stride_stride: "2", video_uv_stride_stride: "2",
+      gfx_res_vsize: "[ 2,2]", gfx_res_hsize: "[ 2,2]", gfx_crop_en: "[ 0,0]",
+      gfx_rd_y_y_addr_addr: "[ 256,256]", gfx_y_stride_stride: "[ 8,8]",
+    }));
+    d.file("status", "VOP 0 - vop_lcdc0:\n\tplane 4 - video: order 0\n\tplane 5 - gfx0: order 1\n");
+    d.file("plane", PLANE);
+    const sh = d.sh.bind(d);
+    d.sh = (cmd) => sh(cmd.startsWith("{ dd ")
+      ? `tg_dd_count=0; dd() { tg_dd_count=$((tg_dd_count + 1)); [ "$tg_dd_count" -ne 1 ] || return 1; command dd "$@"; }; ${cmd}`
+      : cmd);
+    await assert.rejects(panelShot(d), /reading \/dev\/mem failed/);
+  } finally { rmSync(d.dir, { recursive: true, force: true }); }
+});
+
 test("panel shot: the layers are blended without /proc/display/status too, and that is noted", POSIX, async () => {
   const d = new FakeDisplay();
   try {
