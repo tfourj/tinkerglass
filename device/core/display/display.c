@@ -89,6 +89,7 @@
 #include "layers.h"
 #include "slide.h"
 #include "tutorial.h"
+#include "otgset.h"
 #include "bgsupp.h"
 #include "badge.h"
 #include "doubletap.h"
@@ -1422,6 +1423,15 @@ static void worker_wait(int sound_fd, int ms) {
     if (p[0].revents) (void)!read(g_wake, &n, sizeof n);
 }
 
+/* Goggles 3 only: the N3 reports the setting another way */
+static void otg_setting(void) {
+    static otgset s;
+    if (s.done || strcmp(TG_PLATFORM, "zv902") || !__atomic_load_n(&g_frames, __ATOMIC_RELAXED)) return;
+    int r = otgset_step(&s, mono_ms(), (otgset_instance_fn)tg_sym(OTGSET_SYM_INSTANCE), (otgset_status_fn)tg_sym(OTGSET_SYM_STATUS));
+    if (r > 0) TG_LOG(H, TG_INFO, "OTG setting: available (try %d)", s.tries);
+    else if (r < 0) TG_LOG(H, TG_WARN, "OTG setting: the UI did not take its status");
+}
+
 static void *worker(void *arg) {
     (void)arg;
     int wait_ms = 20;
@@ -1454,6 +1464,7 @@ static void *worker(void *arg) {
                 sound_invalid_warned = 1;
             }
         }
+        otg_setting();
         popup_poll();
         overlay_poll();
         int sample = mono_ms() - badge_at >= TG_STATUS_BADGE_POLL_MS;
