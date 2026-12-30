@@ -1423,10 +1423,9 @@ static void worker_wait(int sound_fd, int ms) {
     if (p[0].revents) (void)!read(g_wake, &n, sizeof n);
 }
 
-/* Goggles 3 only: the N3 reports the setting another way */
 static void otg_setting(void) {
     static otgset s;
-    if (s.done || strcmp(TG_PLATFORM, "zv902") || !__atomic_load_n(&g_frames, __ATOMIC_RELAXED)) return;
+    if (s.done || !__atomic_load_n(&g_frames, __ATOMIC_RELAXED)) return;
     int r = otgset_step(&s, mono_ms(), (otgset_instance_fn)tg_sym(OTGSET_SYM_INSTANCE), (otgset_status_fn)tg_sym(OTGSET_SYM_STATUS));
     if (r > 0) TG_LOG(H, TG_INFO, "OTG setting: available (try %d)", s.tries);
     else if (r < 0) TG_LOG(H, TG_WARN, "OTG setting: the UI did not take its status");

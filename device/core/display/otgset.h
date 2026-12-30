@@ -1,7 +1,9 @@
 /*
- * DJI's "OTG Wired Connection" setting (Goggles 3 fw 01.00.1600). dji_sys tells the UI once per boot that the setting
- * is available; the UI then enables it and applies the saved value. A session starts the UI after that, so its UI never
- * hears it: the setting stays grey, and one saved as on, which keeps phones from connecting, cannot be turned off.
+ * DJI's "OTG Wired Connection" setting (Goggles 3 fw 01.00.1600, Goggles N3 fw 01.00.0900). dji_sys tells the UI once
+ * per boot that the setting is available; the UI then enables it and applies the saved value. A session starts the UI
+ * after that, so its UI never hears it: the setting stays grey, and one saved as on, which keeps phones from connecting,
+ * cannot be turned off. The N3 packs the message differently (type and status) and has a mode for phones too, but its UI
+ * hands the status to the same function, with the same values.
  *
  * SPDX-License-Identifier: AGPL-3.0-or-later
  */
